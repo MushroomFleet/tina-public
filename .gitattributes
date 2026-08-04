@@ -1,0 +1,21 @@
+# Line endings are declared here so they no longer depend on whoever's machine
+# is checking out. Git for Windows ships core.autocrlf=true in its *system*
+# gitconfig, which is what produced "LF will be replaced by CRLF the next time
+# Git touches it" warnings while this file didn't exist. The index has always
+# been LF; this makes the working tree agree, on every platform.
+
+* text=auto eol=lf
+
+# Windows shell scripts genuinely need CRLF — labels and goto misbehave with
+# LF. There are none in the repo today; declared so adding one later cannot
+# quietly reintroduce the problem.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Never apply eol conversion to these. *.exe is gitignored today (.gitignore
+# excludes TINA/skills-source/**/*.exe) but a forced add must not corrupt it.
+*.exe binary
+*.dll binary
+*.pyc binary
+*.mp3 binary
+*.png binary
