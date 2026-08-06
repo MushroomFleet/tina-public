@@ -1,3 +1,9 @@
 TINA/logs/*.jsonl
 __pycache__/
 TINA/skills-source/**/*.exe
+
+# Per-machine Claude Code permission allowlists. These accumulate absolute
+# paths, usernames, and session ids from whoever is working in the repo, so
+# they are local state, not source. Declared here rather than relying on a
+# machine-global excludes file, so the protection travels with the clone.
+**/.claude/settings.local.json

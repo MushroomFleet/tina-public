@@ -10,7 +10,7 @@ description: {{DESCRIPTION}}
 {{DESCRIPTION}}
 
 Origin: lifecycle Stage 1 script `scripts/{{SCRIPT_FILE}}`, graduated on
-{{DATE}} via the TINA relay (see TINA-dev/relay/RELAY.md).
+{{DATE}} via the TINA relay (see relay/RELAY.md).
 
 ## When to use
 

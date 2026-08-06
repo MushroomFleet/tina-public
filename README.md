@@ -94,8 +94,8 @@ TINA-public/
 │   ├── RELAY.md               # lifecycle graduation procedure
 │   ├── checklists/            # the two gate checklists
 │   ├── templates/             # SKILL.md scaffold template
-│   ├── candidates/            # skills working toward graduation, with eval evidence (created on demand)
-│   ├── staging/                # skills mid-formalization (created on demand)
+│   ├── candidates/            # skills working toward graduation, with eval evidence (starts empty)
+│   ├── staging/               # skills mid-formalization (starts empty)
 │   └── tooling/eval-win/      # Windows-adapted eval harness
 ├── tests/                     # Pester suite
 ├── CLAUDE.md                  # auto-loaded agent instructions (invocation rules, conventions)
@@ -132,7 +132,7 @@ If you use this codebase in your research or project, please cite:
   title = {TINA: There Is No App — a PowerShell module that accumulates capability through an evidence-gated skill relay},
   author = {Drift Johnson},
   year = {2026},
-  url = {PLACEHOLDER — fill in once this repo has a public URL},
+  url = {https://github.com/MushroomFleet/tina-public},
   version = {0.1.0}
 }
 ```
