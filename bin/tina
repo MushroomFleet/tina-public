@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# TINA bash front door: forwards to the stdlib-only Python port.
+#   tina run -- git status        tina pipeline steps.json
+#   tina parallel jobs.json       tina log --status failed --last 5
+# Override the interpreter with TINA_PYTHON=/path/to/python3.
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+exec "${TINA_PYTHON:-python3}" "$here/../TINA/tina.py" "$@"

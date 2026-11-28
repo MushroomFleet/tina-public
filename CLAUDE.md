@@ -1,76 +1,72 @@
 # Claude Code Instructions — TINA
 
-This file is intentionally short. The canonical document is `USER-GUIDE.md`
-(how to use TINA) and `relay/RELAY.md` (the graduation procedure). Do not
-duplicate their content here — duplicated detail drifts.
+This file is intentionally short. The canonical documents are `USER-GUIDE.md`
+(how TINA works), `PYTHON.md` (how to use it from Python/bash) and
+`relay/RELAY.md` (the graduation procedure). Do not duplicate their content
+here — duplicated detail drifts.
 
 ## TINA is the default path for orchestration work
 
-This repo *is* TINA: a PowerShell 7 module that wraps external CLI tools with
-capture, timeout, retry, and structured logging. Import it and call it rather
-than re-deriving what it already does.
+This repo *is* TINA: a toolbox that wraps external CLI tools with capture,
+timeout, retry, and structured logging. It ships in two equivalent ports:
 
-### ⚠️ You cannot import TINA from the PowerShell tool directly
+- **`TINA/tina.py`** — stdlib-only Python 3.10+, plus the bash front door
+  `bin/tina`. **Use this one wherever `pwsh` is not installed** (check with
+  `command -v pwsh`).
+- `TINA/TINA.psm1` — the original PowerShell 7 module (kept for pwsh hosts).
 
-**The PowerShell tool runs Windows PowerShell 5.1. TINA declares
-`#Requires -Version 7.0`, so a direct `Import-Module` fails** with
-*"cannot be run because it contained a #requires statement for Windows
-PowerShell 7.0"*. This is not a path problem — do not waste turns retrying
-`./TINA/TINA.psm1` vs `"$PWD/TINA/TINA.psm1"`. Always go through `pwsh`:
+Call it rather than re-deriving what it already does.
 
-**Preferred — write a script, then run it** (no nested-quoting problems, and the
-only pattern that stays readable for multi-step work):
+**From bash** (simplest — output is replayed and the exit code returned; the call is logged):
 
-```powershell
-# 1. Write <scratchpad>/task.ps1 with your TINA code, starting with:
-#      Import-Module '<absolute-path-to-repo>\TINA\TINA.psm1' -Force
-# 2. Then run it:
-& pwsh -NoProfile -ExecutionPolicy Bypass -File "<scratchpad>\task.ps1"
+```bash
+bin/tina run -- git status
+bin/tina run --timeout 60 --retry 2 -- gh pr list --json number
+bin/tina pipeline steps.json        # ordered steps, fail-soft report
+bin/tina parallel jobs.json         # concurrent commands
+bin/tina log --status failed --last 10
 ```
 
-**One-liners only** — quoting gets painful fast beyond a single call:
+**From Python** (for multi-step work, write a script in the scratchpad):
 
-```powershell
-& pwsh -NoProfile -Command "Import-Module '<abs-path>\TINA\TINA.psm1' -Force; (Invoke-TINAProcess git @('--version')).StdOut"
+```python
+import sys; sys.path.insert(0, '<absolute-path-to-repo>/TINA')
+import tina
+r = tina.invoke_process('git', ['--version']); r.succeeded, r.stdout
 ```
-
-From the **Bash** tool the same applies, but paths must be Windows-style
-(`C:/Users/...`) — `pwsh` is a native Windows binary and will not resolve
-MSYS `/c/Users/...` paths.
-
-Use an **absolute** module path. `./TINA/TINA.psm1` only works when the child
-`pwsh` inherits the repo as its working directory; absolute paths always work.
 
 | When you are about to... | Use this instead |
 |---|---|
-| run an external CLI (`git`, `gh`, `docker`, `claude`) | `Invoke-TINAProcess` — capture, timeout, retry, logged |
-| run several commands in sequence | `Invoke-TINAPipeline` — fail-soft, end-of-run report |
-| run several commands concurrently | `Start-TINAJob` / `Wait-TINAJob` |
-| hand-roll `Stopwatch` timing, `$LASTEXITCODE` capture, or `2>&1` merging | stop — that is already `Invoke-TINAProcess`'s result object |
-| work out what happened in an earlier run | `Get-TINALog` |
+| run an external CLI (`git`, `gh`, `docker`, `claude`) | `tina run --` / `invoke_process` — capture, timeout, retry, logged |
+| run several commands in sequence | `tina pipeline` / `invoke_pipeline` — fail-soft, end-of-run report |
+| run several commands concurrently | `tina parallel` / `start_job` + `wait_jobs` |
+| hand-roll `time`, `$?` capture, `timeout`, or `2>&1` merging | stop — that is already `invoke_process`'s result object |
+| work out what happened in an earlier run | `tina log` / `get_log` |
 
-`Get-TINAInfo` lists everything exported. `Get-Help <function> -Full` has the
-per-parameter detail; don't guess at parameters.
+`bin/tina info` lists everything exported; `bin/tina <command> --help` and
+`help(tina.<function>)` have the per-parameter detail — don't guess.
 
 ## Rules
 
-- **pwsh 7+ only.** The module declares `#Requires -Version 7.0`. No Windows
-  PowerShell 5.1 compatibility shims.
-- **Never add an `-ApiKey`-style parameter to a TINA function.** Arguments are
-  logged. Surface the auth requirement to the user and let the orchestrated
-  tool's own key chain handle it.
-- **Adding a function?** Follow the conventions in `USER-GUIDE.md` §9:
-  approved Verb-Noun with the `TINA` prefix, full comment-based help, the
-  logging contract, fail-soft result object, Pester tests, and the export
-  list.
-- **Keep the suite green:** `Invoke-Pester -Path tests/`. Tests must never
-  write to the real `TINA/logs/` — redirect with `Set-TINALogRoot -Path
-  $TestDrive`.
+- **Keep the two ports in step.** Same behaviour, same JSONL log schema, same
+  relay. A behaviour change to one is a change to both (or a documented
+  divergence in `PYTHON.md`).
+- **Never add an `api_key`/`-ApiKey`-style parameter to a TINA function.**
+  Arguments are logged. Surface the auth requirement to the user and let the
+  orchestrated tool's own key chain handle it.
+- **Adding a function?** Follow the conventions in `PYTHON.md` (Python) /
+  `USER-GUIDE.md` §9 (PowerShell): verb_noun name, full docstring with an
+  example, the logging contract, fail-soft result object, tests, and the
+  export list (`__all__`).
+- **Keep the suite green:**
+  `python3 -m unittest discover -s tests/python -t tests/python`.
+  Tests must never write to the real `TINA/logs/` (use `TinaTestCase`) and
+  must never touch the real `~/.claude/CLAUDE.md` (always pass `path=`).
 
 ## Proactive graduation
 
 When an ad hoc script has solved a real task **more than once**, say so and
 offer to run it through the relay — don't wait to be asked. Scaffold it with
-`New-TINASkillScaffold`. A skill becomes a module function only after passing
-skill-creator's formal eval loop; `Register-TINABakedFunction` enforces that
-and will refuse without evidence on disk.
+`bin/tina scaffold`. A skill becomes a module function only after passing
+skill-creator's formal eval loop; `register_baked_function` enforces that and
+will refuse without evidence on disk.
