@@ -94,6 +94,12 @@ class WriteAndGetLog(TinaTestCase):
             tina.write_log('test_fn', 'started', parameters={'loop': loop})
             tina.write_log('test_fn', 'started', parameters={'bad': Bad()})
 
+    def test_log_files_are_owner_only(self):
+        tina.write_log('perm_fn', 'started')
+        day = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+        mode = (self.tmp / 'logs' / f'{day}.jsonl').stat().st_mode & 0o777
+        self.assertEqual(mode & 0o077, 0, oct(mode))
+
     def test_survives_concurrent_writer_processes(self):
         ctx = multiprocessing.get_context('fork')
         root = tina.get_log_root()

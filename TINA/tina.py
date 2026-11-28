@@ -195,6 +195,51 @@ def _sanitize(parameters: dict) -> dict:
     return out
 
 
+_REDACTED = '[REDACTED]'
+_KV_ARG = re.compile(r'^(-{0,2}[A-Za-z0-9_.-]+)=(.*)$', re.DOTALL)
+_ARG_VALUE_PATTERNS = (
+    # Authorization-style headers: "Authorization: Bearer x", "X-Api-Key: x"
+    (re.compile(r'(?i)\b((?:proxy-)?authorization|x-api-key|api-key|private-token)\s*:\s*\S.*'),
+     lambda m: f'{m.group(1)}: {_REDACTED}'),
+    # Bare scheme tokens: "Bearer x", "Basic x", "token x"
+    (re.compile(r'(?i)\b(bearer|basic|token)\s+\S+'), lambda m: f'{m.group(1)} {_REDACTED}'),
+    # URL userinfo: https://user:pass@host
+    (re.compile(r'([A-Za-z][A-Za-z0-9+.-]*://)[^/\s@]+@'), lambda m: f'{m.group(1)}{_REDACTED}@'),
+)
+
+
+def _redact_args(args: Sequence[str]) -> list[str]:
+    """Private. Mask secret-shaped VALUES inside an argv before it is logged.
+
+    Parameter-name redaction (_sanitize) cannot see a token passed as an
+    argument to the orchestrated tool, so this masks: the value after a
+    secret-named flag (--token X, --password X), secret-named key=value
+    pairs (--api-key=X, GITHUB_TOKEN=X), Authorization-style header values,
+    Bearer/Basic/token schemes, and userinfo in URLs. Over-redaction (e.g.
+    git's --author) is the accepted cost. Only the log is masked; the real
+    process gets the real arguments.
+    """
+    out: list[str] = []
+    mask_next = False
+    for arg in args:
+        if mask_next:
+            out.append(_REDACTED)
+            mask_next = False
+            continue
+        kv = _KV_ARG.match(arg)
+        if kv and _SECRET_PATTERN.search(kv.group(1)):
+            out.append(f'{kv.group(1)}={_REDACTED}')
+            continue
+        if arg.startswith('-') and not kv and _SECRET_PATTERN.search(arg):
+            out.append(arg)
+            mask_next = True
+            continue
+        for pattern, repl in _ARG_VALUE_PATTERNS:
+            arg = pattern.sub(repl, arg)
+        out.append(arg)
+    return out
+
+
 def _round_ms(value: float) -> float:
     # Round half away from zero to 2 places, like [math]::Round(x, 2, AwayFromZero).
     return float(Decimal(repr(float(value))).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
@@ -215,7 +260,7 @@ def _log_lock(root: Path, timeout: float = 5.0):
         if fcntl is None and msvcrt is None:  # pragma: no cover
             yield True
             return
-        fd = os.open(root / _LOCK_FILE, os.O_RDWR | os.O_CREAT, 0o644)
+        fd = os.open(root / _LOCK_FILE, os.O_RDWR | os.O_CREAT, 0o600)
         got = False
         try:
             while True:
@@ -297,7 +342,10 @@ def write_log(function: str, status: str, parameters: dict | None = None,
             if not acquired:
                 warnings.warn(f'write_log: could not acquire log lock within 5s; event dropped: {line}')
                 return
-            with open(file, 'a', encoding='utf-8') as fh:
+            # 0600: argv and errors can still carry sensitive text the
+            # redaction did not recognise; keep the log owner-readable only.
+            fd = os.open(file, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+            with open(fd, 'a', encoding='utf-8', closefd=True) as fh:
                 fh.write(line + '\n')
     except Exception as exc:  # never break the work being observed
         warnings.warn(f'write_log: write failed ({exc}); event dropped.')
@@ -490,7 +538,7 @@ def invoke_process(file_path: str, argument_list: Sequence[str] = (), *,
 
     log_params = {
         'file_path': file_path,
-        'argument_list': ' '.join(args),
+        'argument_list': ' '.join(_redact_args(args)),
         'timeout_seconds': timeout_seconds,
         'retry_count': retry_count,
     }

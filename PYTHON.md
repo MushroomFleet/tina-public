@@ -144,6 +144,19 @@ blocks. For binary output or live progress, call the tool directly, or read
   bash rather than routing through `pwsh`. It keeps the same markers, so
   whichever port ran last owns the one block. Line endings outside the block
   are preserved, and the file is replaced atomically.
+- **Secrets in arguments are masked in the log.** This is an improvement the
+  PowerShell module does not have yet. Both ports redact parameters whose
+  *names* look secret, but only the Python port also masks secret-shaped
+  *values* inside the logged command line. It masks:
+  - the value after `--token`/`--password`-style flags;
+  - secret-named `key=value` pairs;
+  - `Authorization:` header values and `Bearer`/`Basic`/`token` schemes;
+  - `user:pass@` in URLs.
+
+  The process itself still gets the real arguments. Over-masking (for
+  example git's `--author`) is the accepted cost. Log files are created
+  `0600`. This is defence in depth, not a secrets feature: still keep
+  credentials out of arguments where the tool allows it.
 - **Arguments.** A plain string for `argument_list` or `success_exit_codes`
   becomes a one-element list, the way PowerShell's `[string[]]` and
   `[int[]]` coerce a scalar.

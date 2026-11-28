@@ -116,6 +116,18 @@ class InvokeProcess(TinaTestCase):
         self.assertEqual(done['data']['attempts'], 1)
         self.assertTrue(tina.get_log(function='invoke_process', status='started'))
 
+    def test_masks_secret_shaped_argument_values_in_the_log(self):
+        secret_args = ['--token', 's3cr3t-a', '--api-key=s3cr3t-b', 'GITHUB_TOKEN=s3cr3t-c',
+                       'Authorization: Bearer s3cr3t-d', 'https://bob:s3cr3t-e@example.com/x',
+                       '--verbose', 'keep-me']
+        r = tina.invoke_process(PY, ['-c', 'import sys; print(sys.argv[1:])', *secret_args])
+        self.assertIn('s3cr3t-a', r.stdout)            # the process still gets real values
+        logged = tina.get_log(function='invoke_process', status='succeeded')[-1]
+        argv = logged['parameters']['argument_list']
+        self.assertNotIn('s3cr3t', argv)
+        self.assertIn('[REDACTED]', argv)
+        self.assertIn('--verbose keep-me', argv)
+
     def test_passes_arguments_with_spaces_intact(self):
         r = tina.invoke_process(PY, ['-c', 'import sys; print(sys.argv[1])', 'two words'])
         self.assertEqual(r.stdout.strip(), 'two words')
