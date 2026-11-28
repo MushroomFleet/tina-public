@@ -3,6 +3,11 @@
 This file is the operating procedure for growing TINA's capability set.
 Claude Code follows it verbatim; deviations get written back here.
 
+> **No PowerShell?** Every step has a Python/bash equivalent in
+> `TINA/tina.py` (`bin/tina scaffold`, `bin/tina register`, `bin/tina provenance`);
+> bake into `tina.py` following the conventions in `PYTHON.md`. Stage 1 scripts
+> may be Python or bash, not only PowerShell. See `PYTHON.md` for the name map.
+
 ## Lifecycle Stage 1 → 2: Script becomes Skill
 
 Trigger: an ad hoc PowerShell script has demonstrably solved its task at

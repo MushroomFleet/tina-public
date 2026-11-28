@@ -2,6 +2,8 @@
 
 **TINA — There Is No App.** A PowerShell module that accumulates capability as a byproduct of solving real problems, rather than being designed up front.
 
+> **No PowerShell?** TINA also ships as a stdlib-only Python port, `TINA/tina.py`, with a bash front door, `bin/tina`. It behaves the same way and writes the same logs. **[PYTHON.md](PYTHON.md)** maps every function and example in this guide to Python and bash. The *why* in this guide applies to both ports unchanged.
+
 This guide teaches you to use it, and to grow it. Install it, orchestrate something, read the logs, and eventually graduate your own capability into the module — this scaffold ships with none yet, on purpose.
 
 ---

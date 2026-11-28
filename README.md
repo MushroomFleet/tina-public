@@ -70,7 +70,25 @@ Get-TINALog -Status failed
 
 **Requires PowerShell 7+** (`pwsh`) — no Windows PowerShell 5.1 shims. Pester 5+ to run the tests.
 
-> **Driving TINA from Claude Code?** The agent's PowerShell tool runs Windows PowerShell **5.1**, so a direct `Import-Module` is rejected by the `#Requires -Version 7.0` guard. Route through `pwsh` — `& pwsh -NoProfile -ExecutionPolicy Bypass -File <script.ps1>` is the reliable form. [`CLAUDE.md`](CLAUDE.md) encodes this and is auto-loaded for sessions working in this repo; details in [USER-GUIDE.md §2.1](USER-GUIDE.md).
+### No PowerShell? Python / bash
+
+`TINA/tina.py` is a stdlib-only Python 3.10+ port with the same behaviour and log file format. `bin/tina` is its bash front door:
+
+```bash
+bin/tina run --timeout 60 --retry 2 -- gh pr list --json number   # replays output, returns exit code, logged
+bin/tina pipeline steps.json                                       # fail-soft ordered steps (JSON spec)
+bin/tina log --status failed
+python3 -m unittest discover -s tests/python -t tests/python       # the port's test suite
+```
+
+```python
+import sys; sys.path.insert(0, 'TINA'); import tina
+r = tina.invoke_process('git', ['--version']); r.succeeded, r.stdout
+```
+
+**→ [PYTHON.md](PYTHON.md)** has the full name map, examples, and where the port differs.
+
+> **Driving TINA from Claude Code?** The agent's PowerShell tool runs Windows PowerShell **5.1**, so a direct `Import-Module` is rejected by the `#Requires -Version 7.0` guard. Route through `pwsh` — `& pwsh -NoProfile -ExecutionPolicy Bypass -File <script.ps1>` is the reliable form. Details in [USER-GUIDE.md §2.1](USER-GUIDE.md). Without `pwsh`, use the Python/bash port below; the auto-loaded [`CLAUDE.md`](CLAUDE.md) points sessions at it.
 
 **→ Full walkthrough: [USER-GUIDE.md](USER-GUIDE.md)**
 
@@ -88,6 +106,7 @@ Get-TINALog -Status failed
 TINA-public/
 ├── TINA/
 │   ├── TINA.psm1              # the module — all public functions
+│   ├── tina.py                # stdlib-only Python port of the same module
 │   ├── logs/                  # structured JSONL logs (gitignored; runtime state)
 │   └── skills-source/         # provenance: what was baked, from where, on what evidence (starts empty)
 ├── relay/
@@ -97,9 +116,11 @@ TINA-public/
 │   ├── candidates/            # skills working toward graduation, with eval evidence (starts empty)
 │   ├── staging/               # skills mid-formalization (starts empty)
 │   └── tooling/eval-win/      # Windows-adapted eval harness
-├── tests/                     # Pester suite
+├── bin/tina                   # bash front door to tina.py
+├── tests/                     # Pester suite (tests/python/: the Python port's unittest suite)
 ├── CLAUDE.md                  # auto-loaded agent instructions (invocation rules, conventions)
-└── USER-GUIDE.md
+├── USER-GUIDE.md
+└── PYTHON.md                  # Python/bash usage of the same toolbox
 ```
 
 ## Is it actually used?

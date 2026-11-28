@@ -18,9 +18,10 @@ Origin: lifecycle Stage 1 script `scripts/{{SCRIPT_FILE}}`, graduated on
 
 ## How to use
 
-Run the bundled script with pwsh 7+:
+Run the bundled script `scripts/{{SCRIPT_FILE}}` with its interpreter:
+`python3` for `.py`, `bash` for `.sh`, `pwsh -NoProfile -File` (7+) for `.ps1`.
 
-    pwsh -NoProfile -File scripts/{{SCRIPT_FILE}} [parameters]
+    <interpreter> scripts/{{SCRIPT_FILE}} [parameters]
 
 <!-- skill-creator: document parameters, expected output, failure modes -->
 

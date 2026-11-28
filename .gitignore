@@ -7,3 +7,6 @@ TINA/skills-source/**/*.exe
 # they are local state, not source. Declared here rather than relying on a
 # machine-global excludes file, so the protection travels with the clone.
 **/.claude/settings.local.json
+
+# Cross-process lock file used by the Python port's write_log.
+TINA/logs/.tina-log.lock
